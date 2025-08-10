@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Policy Cache Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            border-radius: 2px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 1.2em;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 28px;
+            margin-bottom: 40px;
+            padding: 36px;
+            background: linear-gradient(135deg, rgba(79, 172, 254, 0.08) 0%, rgba(0, 242, 254, 0.08) 100%);
+            border-radius: 24px;
+            border: 1px solid rgba(79, 172, 254, 0.15);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(79, 172, 254, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            align-items: end;
+            flex-wrap: wrap;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        input {
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex: 1;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 4px rgba(79, 172, 254, 0.15);
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+
+        input:hover {
+            border-color: #cbd5e0;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Button variants */
+        .primary-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+        }
+
+        .secondary-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .success-btn {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
+        }
+
+        .warning-btn {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            box-shadow: 0 4px 15px rgba(237, 137, 54, 0.3);
+        }
+
+        .danger-btn {
+            background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+            box-shadow: 0 4px 15px rgba(245, 101, 101, 0.3);
+        }
+
+        /* Removed - using new button classes instead */
+
+        .cache-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .cache-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+            border: 2px solid transparent;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cache-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .cache-panel:hover::before {
+            opacity: 1;
+        }
+
+        .cache-panel:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+        }
+
+        .cache-panel.lru {
+            border-color: #4facfe;
+            color: #4facfe;
+        }
+
+        .cache-panel.lfu {
+            border-color: #48bb78;
+            color: #48bb78;
+        }
+
+        .cache-panel.fifo {
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+
+        .cache-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .cache-title {
+            font-size: 1.4em;
+            font-weight: bold;
+        }
+
+        .cache-title.lru {
+            color: #4facfe;
+        }
+
+        .cache-title.lfu {
+            color: #48bb78;
+        }
+
+        .cache-title.fifo {
+            color: #ff6b6b;
+        }
+
+        .cache-status {
+            font-size: 0.9em;
+            color: #718096;
+            font-weight: 600;
+        }
+
+        .cache-visualization {
+            min-height: 140px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+            position: relative;
+        }
+
+        .cache-visualization::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(79, 172, 254, 0.02) 0%, rgba(72, 187, 120, 0.02) 50%, rgba(255, 107, 107, 0.02) 100%);
+            border-radius: 16px;
+            pointer-events: none;
+        }
+
+        .cache-node {
+            min-width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+            z-index: 1;
+        }
+
+        .cache-node:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .cache-node.lru {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .cache-node.lfu {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            box-shadow: 0 6px 20px rgba(72, 187, 120, 0.3);
+        }
+
+        .cache-node.fifo {
+            background: linear-gradient(135deg, #ff6b6b, #ff5722);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .cache-node.recent {
+            animation: pulse 0.6s ease-in-out;
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1.1);
+            }
+
+            50% {
+                transform: scale(1.2);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            }
+
+            100% {
+                transform: scale(1.1);
+            }
+        }
+
+        .node-key {
+            font-size: 10px;
+            opacity: 0.9;
+        }
+
+        .node-value {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .node-freq {
+            font-size: 9px;
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 1px 4px;
+        }
+
+        .arrow {
+            width: 0;
+            height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-left: 12px solid #94a3b8;
+            opacity: 0.7;
+            transition: all 0.3s ease;
+        }
+
+        .cache-visualization:hover .arrow {
+            opacity: 1;
+            border-left-color: #64748b;
+        }
+
+        .empty-cache {
+            text-align: center;
+            color: #a0aec0;
+            font-style: italic;
+            padding: 20px;
+            width: 100%;
+        }
+
+        .cache-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 0.85em;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 12px 16px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(226, 232, 240, 0.5);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            background: linear-gradient(135deg, #ffffff 0%, #f7fafc 100%);
+        }
+
+        .stat-label {
+            color: #718096;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-weight: bold;
+        }
+
+        .hit-rate {
+            color: #48bb78;
+        }
+
+        .miss-rate {
+            color: #f56565;
+        }
+
+        .evictions {
+            color: #ed8936;
+        }
+
+        .size {
+            color: #4facfe;
+        }
+
+        .comparison-summary {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 32px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .summary-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #4a5568;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .performance-bars {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+
+        .performance-bar {
+            text-align: center;
+        }
+
+        .bar-container {
+            height: 100px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .bar-fill {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            border-radius: 8px 8px 0 0;
+            transition: height 0.8s ease;
+        }
+
+        .bar-fill.lru {
+            background: linear-gradient(180deg, #4facfe, #00f2fe);
+        }
+
+        .bar-fill.lfu {
+            background: linear-gradient(180deg, #48bb78, #38a169);
+        }
+
+        .bar-fill.fifo {
+            background: linear-gradient(180deg, #ff6b6b, #ff5722);
+        }
+
+        .bar-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .bar-label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .operation-log {
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            color: #e2e8f0;
+            border-radius: 20px;
+            padding: 24px;
+            max-height: 240px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .operation-log::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(79, 172, 254, 0.5), transparent);
+        }
+
+        .operation-log::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .operation-log::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .operation-log::-webkit-scrollbar-thumb {
+            background: rgba(79, 172, 254, 0.5);
+            border-radius: 4px;
+        }
+
+        .operation-log::-webkit-scrollbar-thumb:hover {
+            background: rgba(79, 172, 254, 0.7);
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            opacity: 0;
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .log-get {
+            color: #4facfe;
+        }
+
+        .log-put {
+            color: #48bb78;
+        }
+
+        .log-evict {
+            color: #f56565;
+        }
+
+        .result-display {
+            margin-top: 20px;
+            padding: 18px 24px;
+            border-radius: 16px;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            border: 1px solid transparent;
+        }
+
+        .result-success {
+            background: linear-gradient(135deg, rgba(198, 246, 213, 0.9), rgba(154, 230, 180, 0.9));
+            color: #22543d;
+            border-color: rgba(154, 230, 180, 0.5);
+            box-shadow: 0 4px 20px rgba(72, 187, 120, 0.2);
+        }
+
+        .result-error {
+            background: linear-gradient(135deg, rgba(254, 215, 215, 0.9), rgba(252, 129, 129, 0.9));
+            color: #742a2a;
+            border-color: rgba(252, 129, 129, 0.5);
+            box-shadow: 0 4px 20px rgba(255, 107, 107, 0.2);
+        }
+
+        .result-info {
+            background: linear-gradient(135deg, rgba(190, 227, 248, 0.9), rgba(99, 179, 237, 0.9));
+            color: #2a4365;
+            border-color: rgba(99, 179, 237, 0.5);
+            box-shadow: 0 4px 20px rgba(79, 172, 254, 0.2);
+        }
+
+        /* Page load animation */
+        .container {
+            animation: slideInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .cache-panel {
+            animation: fadeInScale 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            animation-fill-mode: both;
+        }
+
+        .cache-panel:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .cache-panel:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .cache-panel:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cache-comparison {
+                grid-template-columns: 1fr;
+            }
+
+            .performance-bars {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+                padding: 24px;
+            }
+
+            .input-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .button-group {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .header h1 {
+                font-size: 2.2em;
+            }
+
+            .container {
+                padding: 16px;
+            }
+
+            button {
+                padding: 14px 20px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .controls {
+                padding: 20px;
+            }
+
+            .input-row input {
+                margin-bottom: 8px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Multi-Policy Cache Visualizer</h1>
+            <p>Compare LRU, LFU, and FIFO cache algorithms side-by-side</p>
+        </div>
+
+        <div class="controls">
+            <div class="input-group">
+                <label for="capacity">🔧 Cache Capacity</label>
+                <div class="input-row">
+                    <input type="number" id="capacity" min="1" max="8" value="4">
+                    <button class="secondary-btn" onclick="initCaches()">🔄 Reset</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="getKey">🔍 Get Operation</label>
+                <div class="input-row">
+                    <input type="number" id="getKey" placeholder="Enter key">
+                    <button class="primary-btn" onclick="getValue()">GET</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>📝 Put Operation</label>
+                <div class="input-row">
+                    <input type="number" id="putKey" placeholder="Key" style="flex: 1;">
+                    <input type="number" id="putValue" placeholder="Value" style="flex: 1;">
+                    <button class="success-btn" onclick="putValue()">PUT</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>🎮 Actions</label>
+                <div class="button-group">
+                    <button class="danger-btn" onclick="clearAllCaches()">🗑️ Clear All</button>
+                    <button class="warning-btn" onclick="runDemo()">🚀 Demo</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="cache-comparison">
+            <div class="cache-panel lru">
+                <div class="cache-header">
+                    <div class="cache-title lru">LRU Cache</div>
+                    <div class="cache-status" id="lruStatus">Size: 0/4</div>
+                </div>
+                <div class="cache-visualization" id="lruVisualization">
+                    <div class="empty-cache">Least Recently Used</div>
+                </div>
+                <div class="cache-stats" id="lruStats"></div>
+            </div>
+
+            <div class="cache-panel lfu">
+                <div class="cache-header">
+                    <div class="cache-title lfu">LFU Cache</div>
+                    <div class="cache-status" id="lfuStatus">Size: 0/4</div>
+                </div>
+                <div class="cache-visualization" id="lfuVisualization">
+                    <div class="empty-cache">Least Frequently Used</div>
+                </div>
+                <div class="cache-stats" id="lfuStats"></div>
+            </div>
+
+            <div class="cache-panel fifo">
+                <div class="cache-header">
+                    <div class="cache-title fifo">FIFO Cache</div>
+                    <div class="cache-status" id="fifoStatus">Size: 0/4</div>
+                </div>
+                <div class="cache-visualization" id="fifoVisualization">
+                    <div class="empty-cache">First In, First Out</div>
+                </div>
+                <div class="cache-stats" id="fifoStats"></div>
+            </div>
+        </div>
+
+        <div class="comparison-summary">
+            <div class="summary-title">Performance Comparison</div>
+            <div class="performance-bars">
+                <div class="performance-bar">
+                    <div class="bar-container">
+                        <div class="bar-fill lru" id="lruHitBar"></div>
+                        <div class="bar-value" id="lruHitValue">0%</div>
+                    </div>
+                    <div class="bar-label">LRU Hit Rate</div>
+                </div>
+                <div class="performance-bar">
+                    <div class="bar-container">
+                        <div class="bar-fill lfu" id="lfuHitBar"></div>
+                        <div class="bar-value" id="lfuHitValue">0%</div>
+                    </div>
+                    <div class="bar-label">LFU Hit Rate</div>
+                </div>
+                <div class="performance-bar">
+                    <div class="bar-container">
+                        <div class="bar-fill fifo" id="fifoHitBar"></div>
+                        <div class="bar-value" id="fifoHitValue">0%</div>
+                    </div>
+                    <div class="bar-label">FIFO Hit Rate</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="resultDisplay" class="result-display" style="display: none;"></div>
+
+        <div class="operation-log" id="operationLog">
+            <div class="log-entry">🎯 Multi-cache operation log will appear here...</div>
+        </div>
+    </div>
+    <script>
+        // Base Cache class
+        class BaseCache {
+            constructor(capacity, type) {
+                this.capacity = capacity;
+                this.type = type;
+                this.hits = 0;
+                this.misses = 0;
+                this.evictions = 0;
+            }
+
+            getStats() {
+                const total = this.hits + this.misses;
+                const hitRate = total > 0 ? (this.hits / total * 100).toFixed(1) : 0;
+                return {
+                    hits: this.hits,
+                    misses: this.misses,
+                    evictions: this.evictions,
+                    hitRate: parseFloat(hitRate),
+                    size: this.size(),
+                    capacity: this.capacity
+                };
+            }
+
+            log(message, className = '') {
+                const logElement = document.getElementById('operationLog');
+                const entry = document.createElement('div');
+                entry.className = `log-entry ${className}`;
+                entry.innerHTML = `${new Date().toLocaleTimeString()}: <strong>[${this.type}]</strong> ${message}`;
+                logElement.appendChild(entry);
+                logElement.scrollTop = logElement.scrollHeight;
+            }
+        }
+
+        // LRU Cache Implementation
+        class LRUCache extends BaseCache {
+            constructor(capacity) {
+                super(capacity, 'LRU');
+                this.cache = new Map();
+                this.keyOrder = [];
+            }
+
+            get(key) {
+                if (this.cache.has(key)) {
+                    this.moveToFront(key);
+                    this.hits++;
+                    return this.cache.get(key);
+                }
+                this.misses++;
+                return -1;
+            }
+
+            put(key, value) {
+                if (this.cache.has(key)) {
+                    this.cache.set(key, value);
+                    this.moveToFront(key);
+                } else {
+                    if (this.cache.size >= this.capacity) {
+                        const evicted = this.keyOrder.pop();
+                        this.cache.delete(evicted);
+                        this.evictions++;
+                    }
+                    this.cache.set(key, value);
+                    this.keyOrder.unshift(key);
+                }
+            }
+
+            moveToFront(key) {
+                const index = this.keyOrder.indexOf(key);
+                if (index > -1) {
+                    this.keyOrder.splice(index, 1);
+                    this.keyOrder.unshift(key);
+                }
+            }
+
+            clear() {
+                this.cache.clear();
+                this.keyOrder = [];
+                this.hits = this.misses = this.evictions = 0;
+            }
+
+            size() {
+                return this.cache.size;
+            }
+
+            getKeys() {
+                return [...this.keyOrder];
+            }
+
+            getValue(key) {
+                return this.cache.get(key);
+            }
+        }
+
+        // LFU Cache Implementation
+        class LFUCache extends BaseCache {
+            constructor(capacity) {
+                super(capacity, 'LFU');
+                this.cache = new Map();
+                this.frequencies = new Map();
+                this.minFreq = 0;
+            }
+
+            get(key) {
+                if (this.cache.has(key)) {
+                    this.updateFrequency(key);
+                    this.hits++;
+                    return this.cache.get(key).value;
+                }
+                this.misses++;
+                return -1;
+            }
+
+            put(key, value) {
+                if (this.capacity <= 0) return;
+
+                if (this.cache.has(key)) {
+                    this.cache.get(key).value = value;
+                    this.updateFrequency(key);
+                } else {
+                    if (this.cache.size >= this.capacity) {
+                        this.evictLFU();
+                    }
+                    this.cache.set(key, { value, freq: 1 });
+                    this.frequencies.set(key, 1);
+                    this.minFreq = 1;
+                }
+            }
+
+            updateFrequency(key) {
+                const freq = this.frequencies.get(key);
+                this.frequencies.set(key, freq + 1);
+                this.cache.get(key).freq = freq + 1;
+                if (freq === this.minFreq && this.getKeysWithFreq(freq).length === 0) {
+                    this.minFreq++;
+                }
+            }
+
+            getKeysWithFreq(freq) {
+                return Array.from(this.frequencies.entries())
+                    .filter(([key, f]) => f === freq && this.cache.has(key))
+                    .map(([key]) => key);
+            }
+
+            evictLFU() {
+                // Find first key with minimum frequency
+                let lfuKey = null;
+                for (const [key, freq] of this.frequencies) {
+                    if (freq === this.minFreq && this.cache.has(key)) {
+                        lfuKey = key;
+                        break;
+                    }
+                }
+                if (lfuKey !== null) {
+                    this.cache.delete(lfuKey);
+                    this.frequencies.delete(lfuKey);
+                    this.evictions++;
+                }
+            }
+
+            clear() {
+                this.cache.clear();
+                this.frequencies.clear();
+                this.minFreq = 0;
+                this.hits = this.misses = this.evictions = 0;
+            }
+
+            size() {
+                return this.cache.size;
+            }
+
+            getKeys() {
+                return Array.from(this.cache.keys()).sort((a, b) =>
+                    this.frequencies.get(b) - this.frequencies.get(a)
+                );
+            }
+
+            getValue(key) {
+                return this.cache.has(key) ? this.cache.get(key).value : undefined;
+            }
+
+            getFrequency(key) {
+                return this.frequencies.get(key) || 0;
+            }
+        }
+
+        // FIFO Cache Implementation
+        class FIFOCache extends BaseCache {
+            constructor(capacity) {
+                super(capacity, 'FIFO');
+                this.cache = new Map();
+                this.insertionOrder = [];
+            }
+
+            get(key) {
+                if (this.cache.has(key)) {
+                    this.hits++;
+                    return this.cache.get(key);
+                }
+                this.misses++;
+                return -1;
+            }
+
+            put(key, value) {
+                if (this.cache.has(key)) {
+                    // Update existing key value but don't change insertion order
+                    this.cache.set(key, value);
+                } else {
+                    if (this.cache.size >= this.capacity) {
+                        const firstKey = this.insertionOrder.shift();
+                        this.cache.delete(firstKey);
+                        this.evictions++;
+                    }
+                    this.cache.set(key, value);
+                    this.insertionOrder.push(key);
+                }
+            }
+
+            clear() {
+                this.cache.clear();
+                this.insertionOrder = [];
+                this.hits = this.misses = this.evictions = 0;
+            }
+
+            size() {
+                return this.cache.size;
+            }
+
+            getKeys() {
+                return [...this.insertionOrder];
+            }
+
+            getValue(key) {
+                return this.cache.get(key);
+            }
+        }
+
+        // Global cache instances
+        let lruCache, lfuCache, fifoCache;
+
+        function initCaches() {
+            const capacity = parseInt(document.getElementById('capacity').value);
+            if (capacity < 1 || capacity > 8) {
+                showResult('Capacity must be between 1 and 8', 'error');
+                return;
+            }
+
+            lruCache = new LRUCache(capacity);
+            lfuCache = new LFUCache(capacity);
+            fifoCache = new FIFOCache(capacity);
+
+            updateAllDisplays();
+            showResult(`All caches initialized with capacity ${capacity}`, 'success');
+        }
+
+        function getValue() {
+            const key = parseInt(document.getElementById('getKey').value);
+            if (isNaN(key)) {
+                showResult('Please enter a valid key', 'error');
+                return;
+            }
+
+            const lruResult = lruCache.get(key);
+            const lfuResult = lfuCache.get(key);
+            const fifoResult = fifoCache.get(key);
+
+            updateAllDisplays();
+
+            const results = [];
+            if (lruResult !== -1) results.push(`LRU: ${lruResult}`);
+            if (lfuResult !== -1) results.push(`LFU: ${lfuResult}`);
+            if (fifoResult !== -1) results.push(`FIFO: ${fifoResult}`);
+
+            if (results.length > 0) {
+                showResult(`Found key ${key} → ${results.join(', ')}`, 'success');
+                highlightRecentNodes(key);
+            } else {
+                showResult(`Key ${key} not found in any cache`, 'error');
+            }
+
+            document.getElementById('getKey').value = '';
+        }
+
+        function putValue() {
+            const key = parseInt(document.getElementById('putKey').value);
+            const value = parseInt(document.getElementById('putValue').value);
+
+            if (isNaN(key) || isNaN(value)) {
+                showResult('Please enter valid key and value', 'error');
+                return;
+            }
+
+            lruCache.put(key, value);
+            lfuCache.put(key, value);
+            fifoCache.put(key, value);
+
+            updateAllDisplays();
+            showResult(`Added ${key} → ${value} to all caches`, 'success');
+            highlightRecentNodes(key);
+
+            document.getElementById('putKey').value = '';
+            document.getElementById('putValue').value = '';
+        }
+
+        function clearAllCaches() {
+            lruCache.clear();
+            lfuCache.clear();
+            fifoCache.clear();
+            updateAllDisplays();
+            showResult('All caches cleared', 'info');
+        }
+
+        function updateAllDisplays() {
+            updateCacheDisplay('lru', lruCache);
+            updateCacheDisplay('lfu', lfuCache);
+            updateCacheDisplay('fifo', fifoCache);
+            updatePerformanceComparison();
+        }
+
+        function updateCacheDisplay(type, cache) {
+            const statusElement = document.getElementById(`${type}Status`);
+            const visualElement = document.getElementById(`${type}Visualization`);
+            const statsElement = document.getElementById(`${type}Stats`);
+
+            statusElement.textContent = `Size: ${cache.size()}/${cache.capacity}`;
+
+            if (cache.size() === 0) {
+                const descriptions = {
+                    lru: 'Least Recently Used',
+                    lfu: 'Least Frequently Used',
+                    fifo: 'First In, First Out'
+                };
+                visualElement.innerHTML = `<div class="empty-cache">${descriptions[type]}</div>`;
+            } else {
+                let html = '';
+                const keys = cache.getKeys();
+
+                keys.forEach((key, index) => {
+                    const value = cache.getValue(key);
+                    let nodeHtml = `<div class="cache-node ${type}" data-key="${key}" data-cache="${type}">
+                        <div class="node-key">K:${key}</div>
+                        <div class="node-value">${value}</div>`;
+
+                    if (type === 'lfu') {
+                        const freq = cache.getFrequency(key);
+                        nodeHtml += `<div class="node-freq">f:${freq}</div>`;
+                    }
+
+                    nodeHtml += '</div>';
+
+                    if (index < keys.length - 1) {
+                        nodeHtml += '<div class="arrow"></div>';
+                    }
+
+                    html += nodeHtml;
+                });
+
+                visualElement.innerHTML = html;
+            }
+
+            // Update stats
+            const stats = cache.getStats();
+            statsElement.innerHTML = `
+                <div class="stat-item">
+                    <span class="stat-label">Hit Rate</span>
+                    <span class="stat-value hit-rate">${stats.hitRate}%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Misses</span>
+                    <span class="stat-value miss-rate">${stats.misses}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Evictions</span>
+                    <span class="stat-value evictions">${stats.evictions}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Size</span>
+                    <span class="stat-value size">${stats.size}/${stats.capacity}</span>
+                </div>
+            `;
+        }
+
+        function updatePerformanceComparison() {
+            const caches = { lru: lruCache, lfu: lfuCache, fifo: fifoCache };
+
+            Object.entries(caches).forEach(([type, cache]) => {
+                const stats = cache.getStats();
+                const barElement = document.getElementById(`${type}HitBar`);
+                const valueElement = document.getElementById(`${type}HitValue`);
+
+                barElement.style.height = `${stats.hitRate}%`;
+                valueElement.textContent = `${stats.hitRate}%`;
+            });
+        }
+
+        function highlightRecentNodes(key) {
+            setTimeout(() => {
+                const nodes = document.querySelectorAll(`[data-key="${key}"]`);
+                nodes.forEach(node => {
+                    node.classList.add('recent');
+                    setTimeout(() => {
+                        node.classList.remove('recent');
+                    }, 600);
+                });
+            }, 100);
+        }
+
+        function showResult(message, type) {
+            const resultElement = document.getElementById('resultDisplay');
+            resultElement.textContent = message;
+            resultElement.className = `result-display result-${type}`;
+            resultElement.style.display = 'block';
+
+            setTimeout(() => {
+                resultElement.style.display = 'none';
+            }, 3000);
+        }
+
+        function runDemo() {
+            const demoOperations = [
+                { type: 'put', key: 1, value: 10, delay: 500 },
+                { type: 'put', key: 2, value: 20, delay: 500 },
+                { type: 'put', key: 3, value: 30, delay: 500 },
+                { type: 'get', key: 1, delay: 500 },
+                { type: 'get', key: 1, delay: 500 }, // LFU will benefit from this
+                { type: 'put', key: 4, value: 40, delay: 500 }, // This will cause evictions
+                { type: 'get', key: 2, delay: 500 },
+                { type: 'put', key: 5, value: 50, delay: 500 },
+                { type: 'get', key: 1, delay: 500 },
+                { type: 'get', key: 3, delay: 500 },
+                { type: 'put', key: 6, value: 60, delay: 500 }
+            ];
+
+            showResult('Running demo sequence...', 'info');
+
+            let currentStep = 0;
+
+            function executeNext() {
+                if (currentStep >= demoOperations.length) {
+                    showResult('Demo completed! Notice the different behaviors of each cache.', 'success');
+                    return;
+                }
+
+                const op = demoOperations[currentStep];
+
+                if (op.type === 'put') {
+                    lruCache.put(op.key, op.value);
+                    lfuCache.put(op.key, op.value);
+                    fifoCache.put(op.key, op.value);
+                    lruCache.log(`PUT ${op.key}=${op.value}`, 'log-put');
+                    highlightRecentNodes(op.key);
+                } else if (op.type === 'get') {
+                    const lruResult = lruCache.get(op.key);
+                    const lfuResult = lfuCache.get(op.key);
+                    const fifoResult = fifoCache.get(op.key);
+                    lruCache.log(`GET ${op.key} → LRU:${lruResult}, LFU:${lfuResult}, FIFO:${fifoResult}`, 'log-get');
+                    highlightRecentNodes(op.key);
+                }
+
+                updateAllDisplays();
+                currentStep++;
+                setTimeout(executeNext, op.delay);
+            }
+
+            executeNext();
+        }
+
+        // Initialize caches on page load
+        window.onload = function () {
+            initCaches();
+
+            // Add keyboard support
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    const activeElement = document.activeElement;
+                    if (activeElement.id === 'getKey') {
+                        getValue();
+                    } else if (activeElement.id === 'putValue') {
+                        putValue();
+                    } else if (activeElement.id === 'capacity') {
+                        initCaches();
+                    }
+                }
+            });
+
+            // Add some explanatory text to the log
+            const logElement = document.getElementById('operationLog');
+            logElement.innerHTML = `
+                <div class="log-entry">🎯 Multi-cache comparison ready!</div>
+                <div class="log-entry">💡 <strong>LRU:</strong> Evicts least recently accessed items</div>
+                <div class="log-entry">📊 <strong>LFU:</strong> Evicts least frequently accessed items</div>
+                <div class="log-entry">⏳ <strong>FIFO:</strong> Evicts oldest items regardless of usage</div>
+                <div class="log-entry">🚀 Try the demo to see how they differ!</div>
+            `;
+        };
+
+        // Utility function to compare cache performance
+        function analyzePerformance() {
+            const caches = { LRU: lruCache, LFU: lfuCache, FIFO: fifoCache };
+            const results = {};
+
+            Object.entries(caches).forEach(([name, cache]) => {
+                const stats = cache.getStats();
+                results[name] = {
+                    hitRate: stats.hitRate,
+                    evictions: stats.evictions,
+                    totalRequests: stats.hits + stats.misses
+                };
+            });
+
+            return results;
+        }
+
+        // Add comparison insights
+        function showInsights() {
+            const analysis = analyzePerformance();
+            let bestHitRate = 0;
+            let bestCache = '';
+
+            Object.entries(analysis).forEach(([name, stats]) => {
+                if (stats.hitRate > bestHitRate) {
+                    bestHitRate = stats.hitRate;
+                    bestCache = name;
+                }
+            });
+
+            if (bestCache) {
+                showResult(`${bestCache} has the best hit rate (${bestHitRate}%) for this workload`, 'success');
+            }
+        }
+
+        // Add insights button to the actions group
+        setTimeout(() => {
+            const insightsBtn = document.createElement('button');
+            insightsBtn.textContent = '📊 Insights';
+            insightsBtn.onclick = showInsights;
+            insightsBtn.className = 'secondary-btn';
+            insightsBtn.style.gridColumn = 'span 2';
+            insightsBtn.style.marginTop = '8px';
+            document.querySelector('.button-group').appendChild(insightsBtn);
+        }, 100);
+    </script>
+</body>
+
+</html>
