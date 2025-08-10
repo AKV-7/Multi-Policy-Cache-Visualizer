@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🚀 Multi-Policy Cache Visualizer
 
 A comprehensive, interactive web-based tool for visualizing and comparing three fundamental cache replacement algorithms: **LRU (Least Recently Used)**, **LFU (Least Frequently Used)**, and **FIFO (First In, First Out)**.
@@ -397,3 +398,4 @@ This project is open source and available under the MIT License.
 **Happy Caching! 🚀**
 
 *Built with ❤️ for computer science education and practical understanding of cache algorithms.*
+
